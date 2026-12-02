@@ -1,7 +1,8 @@
+# Adapted from the Lab 4 register probe.
 .text
-.globl lab4_probe_regs
-.type lab4_probe_regs, @function
-lab4_probe_regs:
+.globl lab5_probe_switch
+.type lab5_probe_switch, @function
+lab5_probe_switch:
     addi sp, sp, -112
     sd ra, 0(sp)
     sd s0, 8(sp)
@@ -73,37 +74,4 @@ lab4_probe_regs:
     ld s11, 96(sp)
     addi sp, sp, 112
     ret
-.size lab4_probe_regs, .-lab4_probe_regs
-.globl lab4_probe_exceptions
-.type lab4_probe_exceptions, @function
-lab4_probe_exceptions:
-    li a0, 0
-    c.ebreak
-    addi a0, a0, 1
-    .4byte 0x00100073
-    addi a0, a0, 1
-    .2byte 0x0000
-    addi a0, a0, 1
-    .4byte 0x0000007b
-    addi a0, a0, 1
-    ret
-.size lab4_probe_exceptions, .-lab4_probe_exceptions
-.globl lab4_fault_store, lab4_store_resume
-lab4_fault_store:
-    sd zero, 0(a0)
-lab4_store_resume:
-    ret
-.globl lab4_fault_load, lab4_load_resume
-lab4_fault_load:
-    ld a0, 0(a0)
-lab4_load_resume:
-    ret
-.globl lab4_fault_exec, lab4_exec_resume
-lab4_fault_exec:
-    addi sp, sp, -16
-    sd ra, 0(sp)
-    jalr a0
-lab4_exec_resume:
-    ld ra, 0(sp)
-    addi sp, sp, 16
-    ret
+.size lab5_probe_switch, .-lab5_probe_switch

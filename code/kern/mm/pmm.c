@@ -6,12 +6,13 @@
 #include <mmu.h>
 #include <pmm.h>
 #include <sbi.h>
+#include <dtb.h>
 #include <stdio.h>
 #include <string.h>
 #include <sync.h>
 #include <vmm.h>
 #include <riscv.h>
-#include <dtb.h>
+#include <proc.h>
 
 // virtual address of physical page array
 struct Page *pages;
@@ -87,7 +88,7 @@ size_t nr_free_pages(void)
     return ret;
 }
 
-//lab2 function1 2411130 (inherited)
+//lab2 请补充你在lab2中的代码
 // Only the DRAM after OpenSBI, the kernel, and the Page array may be freed.
 static void page_init(void) {
     extern char end[];
@@ -98,10 +99,10 @@ static void page_init(void) {
     }
 
     uint64_t mem_end = mem_base + mem_size;
-    if (mem_end > PHYSICAL_MEMORY_END) {
-        mem_end = PHYSICAL_MEMORY_END;
+    if (mem_end > (KERNTOP - PHYSICAL_MEMORY_OFFSET)) {
+        mem_end = (KERNTOP - PHYSICAL_MEMORY_OFFSET);
     }
-    if (mem_end <= KERNEL_BEGIN_PADDR) {
+    if (mem_end <= (KERNBASE - PHYSICAL_MEMORY_OFFSET)) {
         panic("no usable kernel memory");
     }
 
@@ -209,7 +210,7 @@ void pmm_init(void)
     uintptr_t ro_end = (uintptr_t)erodata;
     uintptr_t memory_end = (uintptr_t)KADDR(npage * PGSIZE - 1) + 1;
     boot_map_segment(boot_pgdir_va, KERNBASE, text_end - KERNBASE,
-                     KERNEL_BEGIN_PADDR, PTE_R | PTE_X);
+                     (KERNBASE - PHYSICAL_MEMORY_OFFSET), PTE_R | PTE_X);
     boot_map_segment(boot_pgdir_va, text_end, ro_end - text_end,
                      PADDR(text_end), PTE_R);
     boot_map_segment(boot_pgdir_va, ro_end, memory_end - ro_end,
@@ -301,7 +302,9 @@ struct Page *get_page(pde_t *pgdir, uintptr_t la, pte_t **ptep_store)
     return NULL;
 }
 
-//LAB4 function1 2412744 2411130
+// page_remove_pte - free an Page sturct which is related linear address la
+//                - and clean(invalidate) pte which is related linear address la
+// note: PT is changed, so the TLB need to be invalidate
 static void page_remove_pte(pde_t *pgdir, uintptr_t la, pte_t *ptep)
 {
     if (*ptep & PTE_V)
@@ -316,6 +319,117 @@ static void page_remove_pte(pde_t *pgdir, uintptr_t la, pte_t *ptep)
     }
 }
 
+void unmap_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
+{
+    assert(start % PGSIZE == 0 && end % PGSIZE == 0);
+    assert(USER_ACCESS(start, end));
+
+    do
+    {
+        pte_t *ptep = get_pte(pgdir, start, 0);
+        if (ptep == NULL)
+        {
+            start = ROUNDDOWN(start + PTSIZE, PTSIZE);
+            continue;
+        }
+        if (*ptep != 0)
+        {
+            page_remove_pte(pgdir, start, ptep);
+        }
+        start += PGSIZE;
+    } while (start != 0 && start < end);
+}
+
+void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
+{
+    assert(start % PGSIZE == 0 && end % PGSIZE == 0 && USER_ACCESS(start, end));
+    for (uintptr_t va = ROUNDDOWN(start, PTSIZE); va < end; va += PTSIZE)
+    {
+        pde_t *root = &pgdir[PDX1(va)];
+        if (!(*root & PTE_V))
+            continue;
+        pde_t *middle = page2kva(pde2page(*root));
+        pde_t *slot = &middle[PDX0(va)];
+        if (*slot & PTE_V)
+        {
+            pte_t *leaves = page2kva(pde2page(*slot));
+            size_t i = 0;
+            while (i < NPTEENTRY && leaves[i] == 0)
+                i++;
+            if (i == NPTEENTRY)
+            {
+                struct Page *page = pde2page(*slot);
+                *slot = 0;
+                flush_tlb();
+                free_page(page);
+            }
+        }
+        size_t i = 0;
+        while (i < NPDEENTRY && middle[i] == 0)
+            i++;
+        if (i == NPDEENTRY)
+        {
+            struct Page *page = pde2page(*root);
+            *root = 0;
+            flush_tlb();
+            free_page(page);
+        }
+    }
+}
+
+//lab5 function3 2412744
+int copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool share)
+{
+    assert(start % PGSIZE == 0 && end % PGSIZE == 0 && USER_ACCESS(start, end));
+    for (uintptr_t va = start; va < end;)
+    {
+        pte_t *source = get_pte(from, va, 0);
+        if (source == NULL)
+        {
+            va = ROUNDDOWN(va, PTSIZE) + PTSIZE;
+            continue;
+        }
+        if (*source & PTE_V)
+        {
+            struct Page *page = pte2page(*source);
+            struct Page *target = share ? page : alloc_page();
+            if (target == NULL)
+                return -E_NO_MEM;
+            if (!share)
+                memcpy(page2kva(target), page2kva(page), PGSIZE);
+            pte_t perm = *source & (PTE_USER | PTE_COW);
+            if (share && (perm & PTE_W))
+                perm = (perm & ~PTE_W) | PTE_COW;
+            int ret = page_insert(to, target, va, perm);
+            if (ret != 0)
+            {
+                if (!share)
+                    free_page(target);
+                return ret;
+            }
+        }
+        va += PGSIZE;
+    }
+    return 0;
+}
+
+void cow_protect_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
+{
+    for (uintptr_t va = start; va < end;)
+    {
+        pte_t *pte = get_pte(pgdir, va, 0);
+        if (pte == NULL)
+        {
+            va = ROUNDDOWN(va, PTSIZE) + PTSIZE;
+            continue;
+        }
+        if ((*pte & (PTE_V | PTE_W)) == (PTE_V | PTE_W))
+            *pte = (*pte & ~PTE_W) | PTE_COW;
+        va += PGSIZE;
+    }
+}
+
+//lab4 请补充你在lab4中的代码
 void page_remove(pde_t *pgdir, uintptr_t la)
 {
     pte_t *ptep = get_pte(pgdir, la, 0);
@@ -351,18 +465,36 @@ int page_insert(pde_t *pgdir, struct Page *page, uintptr_t la, uint32_t perm)
 }
 
 
-
-
-
-
-
 // invalidate a TLB entry, but only if the page tables being
 // edited are the ones currently in use by the processor.
 void tlb_invalidate(pde_t *pgdir, uintptr_t la)
 {
-    // flush_tlb();
-    // The flush_tlb flush the entire TLB, is there any better way?
     asm volatile("sfence.vma %0" : : "r"(la) : "memory");
+}
+
+// pgdir_alloc_page - call alloc_page & page_insert functions to
+//                  - allocate a page size memory & setup an addr map
+//                  - pa<->la with linear address la and the PDT pgdir
+struct Page *pgdir_alloc_page(pde_t *pgdir, uintptr_t la, uint32_t perm)
+{
+    struct Page *page = alloc_page();
+    if (page != NULL)
+    {
+        if (page_insert(pgdir, page, la, perm) != 0)
+        {
+            free_page(page);
+            return NULL;
+        }
+        // swap_map_swappable(check_mm_struct, la, page, 0);
+        page->pra_vaddr = la;
+        assert(page_ref(page) == 1);
+        // cprintf("get No. %d  page: pra_vaddr %x, pra_link.prev %x,
+        // pra_link_next %x in pgdir_alloc_page\n", (page-pages),
+        // page->pra_vaddr,page->pra_page_link.prev,
+        // page->pra_page_link.next);
+    }
+
+    return page;
 }
 
 static void check_alloc_page(void)
@@ -402,7 +534,7 @@ static void check_pgdir(void)
     assert((ptep = get_pte(boot_pgdir_va, PGSIZE, 0)) != NULL);
     assert(*ptep & PTE_U);
     assert(*ptep & PTE_W);
-    // Approved Sv39 correction: non-leaf entries carry no leaf permissions.
+    /* Sv39 requires U/A/D clear in non-leaf entries. */
     assert((boot_pgdir_va[0] & (PTE_U | PTE_A | PTE_D | PTE_R | PTE_W | PTE_X)) == 0);
     assert(page_ref(p2) == 1);
 
@@ -438,11 +570,9 @@ static void check_boot_pgdir(void)
 {
     size_t nr_free_store;
     pte_t *ptep;
-    int i;
-
     nr_free_store = nr_free_pages();
 
-    for (i = ROUNDDOWN(KERNBASE, PGSIZE); i < npage * PGSIZE; i += PGSIZE)
+    for (uintptr_t i = PADDR(KERNBASE); i < npage * PGSIZE; i += PGSIZE)
     {
         assert((ptep = get_pte(boot_pgdir_va, (uintptr_t)KADDR(i), 0)) != NULL);
         assert(PTE_ADDR(*ptep) == i);
@@ -476,58 +606,35 @@ static void check_boot_pgdir(void)
     cprintf("check_boot_pgdir() succeeded!\n");
 }
 
-// perm2str - use string 'u,r,w,-' to present the permission
-static const char *perm2str(int perm)
+void print_pgdir(void)
 {
-    static char str[4];
-    str[0] = (perm & PTE_U) ? 'u' : '-';
-    str[1] = 'r';
-    str[2] = (perm & PTE_W) ? 'w' : '-';
-    str[3] = '\0';
-    return str;
-}
-
-// get_pgtable_items - In [left, right] range of PDT or PT, find a continuous
-// linear addr space
-//                  - (left_store*X_SIZE~right_store*X_SIZE) for PDT or PT
-//                  - X_SIZE=PTSIZE=4M, if PDT; X_SIZE=PGSIZE=4K, if PT
-// paramemters:
-//  left:        no use ???
-//  right:       the high side of table's range
-//  start:       the low side of table's range
-//  table:       the beginning addr of table
-//  left_store:  the pointer of the high side of table's next range
-//  right_store: the pointer of the low side of table's next range
-//  return value: 0 - not a invalid item range, perm - a valid item range with
-//  perm permission
-static int get_pgtable_items(size_t left, size_t right, size_t start,
-                             uintptr_t *table, size_t *left_store,
-                             size_t *right_store)
-{
-    if (start >= right)
+    pde_t *root = current->mm == NULL ? boot_pgdir_va : current->mm->pgdir;
+    cprintf("user pgdir for pid %d\n", current->pid);
+    for (uintptr_t start = USERBASE; start < USERTOP;)
     {
-        return 0;
-    }
-    while (start < right && !(table[start] & PTE_V))
-    {
-        start++;
-    }
-    if (start < right)
-    {
-        if (left_store != NULL)
+        pte_t *pte = get_pte(root, start, 0);
+        if (pte == NULL)
         {
-            *left_store = start;
+            start = ROUNDDOWN(start, PTSIZE) + PTSIZE;
+            continue;
         }
-        int perm = (table[start++] & PTE_USER);
-        while (start < right && (table[start] & PTE_USER) == perm)
+        if (!(*pte & PTE_V))
         {
-            start++;
+            start += PGSIZE;
+            continue;
         }
-        if (right_store != NULL)
+        pte_t flags = *pte & PTE_USER;
+        uintptr_t end = start + PGSIZE;
+        while (end < USERTOP)
         {
-            *right_store = start;
+            pte_t *next = get_pte(root, end, 0);
+            if (next == NULL || (*next & PTE_USER) != flags)
+                break;
+            end += PGSIZE;
         }
-        return perm;
+        cprintf("  %016lx-%016lx %c%c%c%c\n", start, end,
+                flags & PTE_U ? 'u' : '-', flags & PTE_R ? 'r' : '-',
+                flags & PTE_W ? 'w' : '-', flags & PTE_X ? 'x' : '-');
+        start = end;
     }
-    return 0;
 }

@@ -1,0 +1,129 @@
+Lab 5 additional tests | 2026-12-02 | Selected QEMU serial lines
+
+exit | 128 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804ae000, 0x0000000088000000)
+exit pass.
+init check memory pass.
+
+core-edges | 128 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804b0000, 0x0000000088000000)
+edge PCB initialization, exhausted PCB/stack allocation and fork rollback pass.
+edge duplicate kill, scheduler stack and s0-s11 preservation pass.
+edge malformed ELF and mid-load allocation rollback pass.
+init check memory pass.
+
+cow-pages | 128 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804b0000, 0x0000000088000000)
+supervisor 16/32-bit trap returns pass.
+RV64 DIVW division-by-zero result: -1.
+8193-byte heap allocation and reclamation pass.
+syscall sparse, wide and out-of-range numbers pass.
+CLONE_VM retains and releases the shared mm by reference.
+cow partial clone rolled back without changing the parent.
+cow pages shared and write-protected.
+cow exhausted allocation preserved mappings and contents.
+cow split, kernel writeback, read-only protection and sole-owner promotion pass.
+cow sparse page table reclamation pass.
+init check memory pass.
+
+cowcheck | 128 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804ae000, 0x0000000088000000)
+user exception: cause=15 epc=0000000000800778 tval=0000000000800538
+cowcheck user isolation pass.
+init check memory pass.
+
+execprobe | 128 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804ae000, 0x0000000088000000)
+execprobe replacement and rejection pass.
+init check memory pass.
+
+forktree | 128 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804ae000, 0x0000000088000000)
+0002: I am ''
+init check memory pass.
+
+waitkill | 128 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804ae000, 0x0000000088000000)
+kill parent ok.
+kill child1 ok.
+init check memory pass.
+
+cow-pages | 64 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000084000000), free: [0x00000000803b0000, 0x0000000084000000)
+supervisor 16/32-bit trap returns pass.
+RV64 DIVW division-by-zero result: -1.
+8193-byte heap allocation and reclamation pass.
+syscall sparse, wide and out-of-range numbers pass.
+CLONE_VM retains and releases the shared mm by reference.
+cow partial clone rolled back without changing the parent.
+cow pages shared and write-protected.
+cow exhausted allocation preserved mappings and contents.
+cow split, kernel writeback, read-only protection and sole-owner promotion pass.
+cow sparse page table reclamation pass.
+init check memory pass.
+
+cowcheck | 64 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000084000000), free: [0x00000000803ae000, 0x0000000084000000)
+user exception: cause=15 epc=0000000000800778 tval=0000000000800538
+cowcheck user isolation pass.
+init check memory pass.
+
+cow-pages | 256 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804b0000, 0x0000000088000000)
+supervisor 16/32-bit trap returns pass.
+RV64 DIVW division-by-zero result: -1.
+8193-byte heap allocation and reclamation pass.
+syscall sparse, wide and out-of-range numbers pass.
+CLONE_VM retains and releases the shared mm by reference.
+cow partial clone rolled back without changing the parent.
+cow pages shared and write-protected.
+cow exhausted allocation preserved mappings and contents.
+cow split, kernel writeback, read-only protection and sole-owner promotion pass.
+cow sparse page table reclamation pass.
+init check memory pass.
+
+cowcheck | 256 MiB | COW
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804ae000, 0x0000000088000000)
+user exception: cause=15 epc=0000000000800778 tval=0000000000800538
+cowcheck user isolation pass.
+init check memory pass.
+
+cowcheck | 128 MiB | direct copy
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804ae000, 0x0000000088000000)
+user exception: cause=15 epc=0000000000800778 tval=0000000000800538
+cowcheck user isolation pass.
+init check memory pass.
+
+forktree | 128 MiB | direct copy
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804ae000, 0x0000000088000000)
+0002: I am ''
+init check memory pass.
+
+waitkill | 128 MiB | direct copy
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804ae000, 0x0000000088000000)
+kill parent ok.
+kill child1 ok.
+init check memory pass.
+
+page_init | synthetic RAM boundary values in isolated builds
+
+invalid-base
+    invalid physical memory reported by DTB
+
+zero-size
+    invalid physical memory reported by DTB
+
+overflow
+    invalid physical memory reported by DTB
+
+before-kernel
+    no usable kernel memory
+
+descriptors
+    kernel and Page descriptors exceed physical memory
+
+no-free
+boundary has zero complete free pages
+
+fragment
+boundary has zero complete free pages

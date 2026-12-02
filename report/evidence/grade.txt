@@ -1,4 +1,45 @@
-  -check PMM:                                OK
-  -check Process Create:                     OK
-  -check Schedule:                           OK
-Total Score: 30/30
+Lab 5 make grade | 2026-12-02 | WSL Ubuntu, QEMU 128 MiB
+
+badsegment:              (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+divzero:                 (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+softint:                 (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+faultread:               (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+faultreadkernel:         (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+hello:                   (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+testbss:                 (2.0s)
+  -check result:                             OK
+  -check output:                             OK
+pgdir:                   (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+yield:                   (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+badarg:                  (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+exit:                    (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+spin:                    (2.0s)
+  -check result:                             OK
+  -check output:                             OK
+forktest:                (2.1s)
+  -check result:                             OK
+  -check output:                             OK
+Total Score: 130/130
+
+divzero serial | expected RV64 DIVW result
+value is -1.
