@@ -1,4 +1,5 @@
-Lab 5 make grade | 2026-12-02 | WSL Ubuntu, QEMU 128 MiB
+Lab 5 make grade | 2026-12-03 | WSL Ubuntu, QEMU 128 MiB
+Source commit: bbdaa170ad4e723ad6189a5139a9613d09c31b20
 
 badsegment:              (2.1s)
   -check result:                             OK
@@ -6,7 +7,7 @@ badsegment:              (2.1s)
 divzero:                 (2.1s)
   -check result:                             OK
   -check output:                             OK
-softint:                 (2.1s)
+softint:                 (2.0s)
   -check result:                             OK
   -check output:                             OK
 faultread:               (2.1s)
@@ -18,10 +19,10 @@ faultreadkernel:         (2.1s)
 hello:                   (2.1s)
   -check result:                             OK
   -check output:                             OK
-testbss:                 (2.0s)
+testbss:                 (2.1s)
   -check result:                             OK
   -check output:                             OK
-pgdir:                   (2.1s)
+pgdir:                   (2.0s)
   -check result:                             OK
   -check output:                             OK
 yield:                   (2.1s)
@@ -36,10 +37,10 @@ exit:                    (2.1s)
 spin:                    (2.0s)
   -check result:                             OK
   -check output:                             OK
-forktest:                (2.1s)
+forktest:                (2.0s)
   -check result:                             OK
   -check output:                             OK
 Total Score: 130/130
 
-divzero serial | expected RV64 DIVW result
-value is -1.
+Independent DIVW probe
+RV64 DIVW division-by-zero result: -1.

@@ -127,3 +127,48 @@ boundary has zero complete free pages
 
 fragment
 boundary has zero complete free pages
+
+Lab 5 additional tests | 2026-12-03 | Independent QEMU rerun
+Source commit: bbdaa170ad4e723ad6189a5139a9613d09c31b20
+
+128 MiB supplemental runner
+exit: PASS (128 MiB)
+core-edges: PASS (128 MiB)
+cow-pages: PASS (128 MiB)
+cowcheck: PASS (128 MiB)
+execprobe: PASS (128 MiB)
+forktree: PASS (128 MiB)
+waitkill: PASS (128 MiB)
+
+QEMU 64 MiB | cow-pages | selected serial lines
+physical memory map: [0x0000000080000000, 0x0000000084000000), free: [0x00000000803b0000, 0x0000000084000000)
+cow pages shared and write-protected.
+cow revoked write permission preserved the shared mapping.
+cow exhausted allocation preserved mappings and contents.
+cow split, kernel writeback, read-only protection and sole-owner promotion pass.
+init check memory pass.
+QEMU 64 MiB | cowcheck | selected serial lines
+cowcheck user isolation pass.
+init check memory pass.
+
+QEMU 128 MiB | cow-pages | selected serial lines
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804b0000, 0x0000000088000000)
+cow pages shared and write-protected.
+cow revoked write permission preserved the shared mapping.
+cow exhausted allocation preserved mappings and contents.
+cow split, kernel writeback, read-only protection and sole-owner promotion pass.
+init check memory pass.
+QEMU 128 MiB | cowcheck | selected serial lines
+cowcheck user isolation pass.
+init check memory pass.
+
+QEMU 256 MiB | cow-pages | selected serial lines
+physical memory map: [0x0000000080000000, 0x0000000088000000), free: [0x00000000804b0000, 0x0000000088000000)
+cow pages shared and write-protected.
+cow revoked write permission preserved the shared mapping.
+cow exhausted allocation preserved mappings and contents.
+cow split, kernel writeback, read-only protection and sole-owner promotion pass.
+init check memory pass.
+QEMU 256 MiB | cowcheck | selected serial lines
+cowcheck user isolation pass.
+init check memory pass.
