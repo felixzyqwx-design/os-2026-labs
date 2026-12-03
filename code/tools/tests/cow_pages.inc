@@ -57,16 +57,34 @@ static void check_cow_pages(void)
     pte_t *child_pte, *parent_pte;
     assert(get_page(parent->pgdir, writable, &parent_pte) == old);
     assert(get_page(child->pgdir, writable, &child_pte) == old);
-    assert(page_ref(old) == 2 && !(*parent_pte & PTE_W) && !(*child_pte & PTE_W));
+    assert(page_ref(old) == 2);
+    assert((*parent_pte & (PTE_COW | PTE_W)) == PTE_COW);
+    assert((*child_pte & (PTE_COW | PTE_W)) == PTE_COW);
     assert(get_page(child->pgdir, readonly, NULL) == fixed && page_ref(fixed) == 2);
     cprintf("cow pages shared and write-protected.\n");
+
+    int data = 28;
+    struct vma_struct *child_vma = find_vma(child, writable);
+    assert(child_vma != NULL && (child_vma->vm_flags & VM_WRITE));
+    uint32_t saved_flags = child_vma->vm_flags;
+    pte_t parent_entry = *parent_pte, child_entry = *child_pte;
+    size_t free_before = nr_free_pages();
+
+    /* Revoke permission in this test address space while retaining its COW tag. */
+    child_vma->vm_flags &= ~VM_WRITE;
+    assert(cow_resolve(child, writable) == -E_FAULT);
+    assert(!copy_to_user(child, (void *)writable, &data, sizeof(data)));
+    assert(*parent_pte == parent_entry && *child_pte == child_entry);
+    assert(page_ref(old) == 2 && *(int *)page2kva(old) == 19);
+    assert(nr_free_pages() == free_before);
+    child_vma->vm_flags = saved_flags;
+    cprintf("cow revoked write permission preserved the shared mapping.\n");
 
     bool intr_flag;
     local_intr_save(intr_flag);
     free_area_t saved = free_area;
     list_init(&free_area.free_list);
     free_area.nr_free = 0;
-    int data = 28;
     bool wrote = copy_to_user(child, (void *)writable, &data, sizeof(data));
     free_area = saved;
     local_intr_restore(intr_flag);

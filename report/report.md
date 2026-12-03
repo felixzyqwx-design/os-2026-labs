@@ -43,7 +43,13 @@ fork 时我们先为子进程建完共享映射。成功后才把父进程原可
 | 共享只读（COW） | 分页分配耗尽 | 单页分离失败时旧映射、引用和内容保持 |
 | 任意已映射状态 | 退出或撤销映射 | 引用递减，最后一个引用解除时归还物理页，空页表随后回收 |
 
-Dirty COW 是 Linux 历史上私有映射的写授权与页状态失配所引起的竞态。修复原则是区分写请求和 COW 完成状态，并用当前映射和权限决定能否写入。我们检查了这种失配在本实验的接口边界。用户存储故障和内核 `copy_to_user` 都检查当前 VMA 与 PTE，只有原本允许写的 COW 页才能分离。内核探针验证了写回隔离、只读拒写和分配失败回滚，用户用例验证了多代 fork 中各自的写入。此处实验是防护回归，Linux 漏洞复现未进行。[Ubuntu 安全公告](https://ubuntu.com/security/CVE-2016-5195) · [COW 探针](../code/tools/tests/cow_pages.inc) · [用户测试](../code/user/cowcheck.c)
+### Dirty COW 与写权限回归
+
+Dirty COW（CVE-2016-5195）是 Linux 曾经出现的 COW 竞态，可导致只读映射被写入。对应到本实验，`PTE_COW` 记录页需要按写时复制规则处理，写授权由当前 VMA 的 `VM_WRITE` 决定。`cow_resolve` 先通过 `user_mem_check` 核对当前 VMA 和 PTE，再根据页引用数决定复用或复制。内核的 `copy_to_user` 也在写入之前检查同一套权限。[Ubuntu 安全公告](https://ubuntu.com/security/CVE-2016-5195) · [实现](../code/kern/mm/vmm.c)
+
+`cow-pages` 新增了单线程权限变化测试。它在隔离的子进程 VMA 中清除 `VM_WRITE`，同时保留已有的 COW 页表项。测试要求 `cow_resolve` 返回 `-E_FAULT`，`copy_to_user` 返回失败，父子页表项、页引用数、原数据与空闲页数保持原值。恢复权限后，同一用例继续验证内存不足时的回滚和允许写入时的父子隔离。[COW 探针](../code/tools/tests/cow_pages.inc) · [测试入口](../code/tools/tests/README.md)
+
+这个用例覆盖 ucore 中 COW 标记与当前 VMA 写权限不一致时的防护行为。2026 年 12 月 3 日，在本机 WSL 中以 QEMU 128 MiB 配置复测，终端显示 `cow-pages: PASS (128 MiB)` 和 `cowcheck: PASS (128 MiB)`。测试脚本要求 `cow-pages` 输出撤销写权限的检查标记和最终内存回收通过标记后才报告 `PASS`。
 
 ## 4. 双 GDB 与调试记录
 

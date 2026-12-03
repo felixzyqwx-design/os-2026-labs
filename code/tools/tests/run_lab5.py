@@ -31,6 +31,7 @@ CASES = {
         "CLONE_VM retains and releases the shared mm by reference.",
         "cow partial clone rolled back without changing the parent.",
         "cow pages shared and write-protected.",
+        "cow revoked write permission preserved the shared mapping.",
         "cow exhausted allocation preserved mappings and contents.",
         "cow split, kernel writeback, read-only protection and sole-owner promotion pass.",
         "cow sparse page table reclamation pass.",

@@ -22,7 +22,6 @@ makeopts="--quiet --no-print-directory -j"
 make_print() {
     echo `$make $makeopts print-$1`
 }
-$make 'DEFS+=-DDEBUG_GRADE' || exit 1
 
 ## command tools
 awk='awk'
@@ -336,6 +335,7 @@ default_check() {
 }
 
 ## check now!!
+# Let the first test build the kernel with its program already selected.
 
 run_test -prog 'badsegment' -check default_check                \
         'kernel_execve: pid = 2, name = "badsegment".'          \
