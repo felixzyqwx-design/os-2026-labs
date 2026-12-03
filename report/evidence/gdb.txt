@@ -16,3 +16,11 @@ HOST_ECALL_BEGIN priv=0 cause=8 pc=0x8000d6
 HOST_ECALL_ROUTE to=S sepc=0x8000d6 scause=8 pc=0xffffffffc0200d5c
 HOST_SRET_BEGIN priv=1 sepc=0x8000da spp=0 spie=1
 HOST_SRET_END priv=0 retpc=0x8000da
+
+Local WSL rerun | 2026-12-03 | QEMU 8.2.2 | 128 MiB
+GUEST_ECALL pc=0x8000d6 nr=30 arg1=73 sp=0x7ffffee0
+GUEST_ENTRY pc=0xffffffffc0200d5c scause=8 sepc=0x8000d6 sstatus=0x8000000200046020
+GUEST_RESUME pc=0x8000da return=0 sp=0x7ffffee0
+HOST_ECALL_ROUTE to=S sepc=0x8000d6 scause=8 pc=0xffffffffc0200d5c
+HOST_SRET_END priv=0 retpc=0x8000da
+dual GDB ecall/sret: PASS

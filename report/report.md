@@ -59,6 +59,8 @@ Dirty COW（CVE-2016-5195）是 Linux 曾经出现的 COW 竞态，可导致只�
 
 第一次让客体停在 `ecall` 后做 `si`，看到的是用户下一条指令，已经越过内核入口。我们将问题拆为“QEMU 是否真的执行了陷入”和“客体在哪个位置停住”。AI 建议对照宿主的 `do_interrupt` 并在客体的 `__alltraps` 加一次性断点。复测时两端记录的调用点与内核入口对齐。[双 GDB 复现入口](../code/tools/tests/debug_syscall.py) · [两端日志摘录](evidence/gdb.txt)
 
+2026 年 12 月 3 日在本机 WSL 重新构建并复测。WSL 以 `root` 启动，默认路径找不到带符号的 QEMU。通过 `--qemu` 指定已有的 QEMU 8.2.2 调试版后，脚本输出 `dual GDB ecall/sret: PASS`。客体与宿主都记录了 `ecall` 地址 `0x8000d6`、异常号 8 和返回地址 `0x8000da`。[本机复测摘录](evidence/gdb.txt)
+
 ![双 GDB 日志摘录](images/02-gdb.png)
 
 ## 5. 问题、规格和提示词
