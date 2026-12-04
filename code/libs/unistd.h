@@ -21,6 +21,9 @@
 #define SYS_putc            30
 #define SYS_pgdir           31
 
+/* SYS_putc accepts a first byte and an optional user buffer of trailing bytes. */
+#define SYS_PUTC_BATCH_MAX  128
+
 /* SYS_fork flags */
 #define CLONE_VM            0x00000100  // set if VM shared between processes
 #define CLONE_THREAD        0x00000200  // thread group

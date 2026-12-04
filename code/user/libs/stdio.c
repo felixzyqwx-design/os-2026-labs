@@ -1,15 +1,27 @@
 #include <defs.h>
 #include <stdio.h>
 #include <syscall.h>
+#include <unistd.h>
 
-/* *
- * cputch - writes a single character @c to stdout, and it will
- * increace the value of counter pointed by @cnt.
- * */
+struct print_buffer {
+    char bytes[SYS_PUTC_BATCH_MAX];
+    size_t used;
+    int count;
+};
+
 static void
-cputch(int c, int *cnt) {
-    sys_putc(c);
-    (*cnt) ++;
+flush_print_buffer(struct print_buffer *buffer) {
+    sys_putc_batch(buffer->bytes, buffer->used);
+    buffer->used = 0;
+}
+
+static void
+cputch(int c, void *data) {
+    struct print_buffer *buffer = data;
+    buffer->bytes[buffer->used++] = (char)c;
+    buffer->count++;
+    if (buffer->used == sizeof(buffer->bytes))
+        flush_print_buffer(buffer);
 }
 
 /* *
@@ -23,9 +35,10 @@ cputch(int c, int *cnt) {
  * */
 int
 vcprintf(const char *fmt, va_list ap) {
-    int cnt = 0;
-    vprintfmt((void*)cputch, &cnt, fmt, ap);
-    return cnt;
+    struct print_buffer buffer = { .used = 0, .count = 0 };
+    vprintfmt(cputch, &buffer, fmt, ap);
+    flush_print_buffer(&buffer);
+    return buffer.count;
 }
 
 /* *
@@ -51,12 +64,6 @@ cprintf(const char *fmt, ...) {
  * */
 int
 cputs(const char *str) {
-    int cnt = 0;
-    char c;
-    while ((c = *str ++) != '\0') {
-        cputch(c, &cnt);
-    }
-    cputch('\n', &cnt);
-    return cnt;
+    return cprintf("%s\n", str);
 }
 

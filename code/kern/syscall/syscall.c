@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <pmm.h>
 #include <error.h>
+#include <vmm.h>
 
 #define MAX_SYSCALL_ARGS 5
 
@@ -51,7 +52,16 @@ static int sys_getpid(uint64_t arg[])
 
 static int sys_putc(uint64_t arg[])
 {
+    size_t tail_len = arg[2];
+    char tail[SYS_PUTC_BATCH_MAX - 1];
+    if (tail_len > sizeof(tail) ||
+        (tail_len != 0 && !copy_from_user(current->mm, tail, (const void *)arg[1], tail_len, 0)))
+        return -E_INVAL;
+
+    /* This bounded write runs in one syscall before the user trap can reschedule. */
     cputchar((int)arg[0]);
+    for (size_t i = 0; i < tail_len; ++i)
+        cputchar((unsigned char)tail[i]);
     return 0;
 }
 

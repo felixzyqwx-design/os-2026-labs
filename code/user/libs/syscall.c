@@ -55,6 +55,13 @@ int sys_putc(int64_t c)
     return syscall(SYS_putc, c, 0, 0, 0);
 }
 
+int sys_putc_batch(const char *text, size_t len)
+{
+    if (len == 0)
+        return 0;
+    return syscall(SYS_putc, (unsigned char)text[0], (uintptr_t)(text + 1), len - 1, 0);
+}
+
 int sys_pgdir(void)
 {
     return syscall(SYS_pgdir, 0, 0, 0, 0);

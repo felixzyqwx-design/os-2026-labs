@@ -11,6 +11,7 @@ int sys_yield(void);
 int sys_kill(int64_t pid);
 int sys_getpid(void);
 int sys_putc(int64_t c);
+int sys_putc_batch(const char *text, size_t len);
 int sys_pgdir(void);
 
 #endif /* !__USER_LIBS_SYSCALL_H__ */

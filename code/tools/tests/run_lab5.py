@@ -13,6 +13,7 @@ CODE = Path(__file__).resolve().parents[2]
 END = "init check memory pass."
 CASES = {
     "exit": ("exit pass.", END),
+    "forktest": (*(f"I am child {i}" for i in range(32)), "forktest pass.", END),
     "forktree": ("I am ''", "I am '1111'", END),
     "waitkill": ("kill parent ok.", "kill child1 ok.", END),
     "execprobe": ("execprobe replacement and rejection pass.", END),
@@ -91,7 +92,8 @@ def run_case(work, logs, case, ram, direct):
     ]
     output = logs / f"{case}-serial.txt"
     serial = record(command, work, output, 20)
-    missing = [line for line in CASES[case] if line not in serial]
+    observed = set(serial.splitlines()) if case == "forktest" else serial
+    missing = [line for line in CASES[case] if line not in observed]
     if missing or "kernel panic" in serial or "user panic" in serial:
         raise RuntimeError(f"{case} missing {missing} or panicked, see {output}")
     print(f"{case}: PASS ({ram} MiB)")
