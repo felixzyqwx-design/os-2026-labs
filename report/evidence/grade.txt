@@ -1,3 +1,51 @@
+Lab 5 make grade | 2026-12-04 | WSL Ubuntu, QEMU 8.2.2, 128 MiB
+Source commit: 5ade19f639abcb49e900bf303779fb9417a04c14
+Entry: python3 tools/tests/run_lab5.py --logs <new-directory> grade
+GDB: gdb-multiarch
+
+badsegment:              (2.3s)
+  -check result:                             OK
+  -check output:                             OK
+divzero:                 (2.3s)
+  -check result:                             OK
+  -check output:                             OK
+softint:                 (2.2s)
+  -check result:                             OK
+  -check output:                             OK
+faultread:               (2.2s)
+  -check result:                             OK
+  -check output:                             OK
+faultreadkernel:         (2.2s)
+  -check result:                             OK
+  -check output:                             OK
+hello:                   (2.2s)
+  -check result:                             OK
+  -check output:                             OK
+testbss:                 (2.2s)
+  -check result:                             OK
+  -check output:                             OK
+pgdir:                   (2.3s)
+  -check result:                             OK
+  -check output:                             OK
+yield:                   (2.3s)
+  -check result:                             OK
+  -check output:                             OK
+badarg:                  (2.3s)
+  -check result:                             OK
+  -check output:                             OK
+exit:                    (2.3s)
+  -check result:                             OK
+  -check output:                             OK
+spin:                    (2.3s)
+  -check result:                             OK
+  -check output:                             OK
+forktest:                (2.7s)
+  -check result:                             OK
+  -check output:                             OK
+Total Score: 130/130
+
+--- Historical verification ---
+
 Lab 5 make grade | 2026-12-03 | WSL Ubuntu, QEMU 128 MiB
 Source commit: bbdaa170ad4e723ad6189a5139a9613d09c31b20
 
